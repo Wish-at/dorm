@@ -186,20 +186,20 @@
       }
     }
     async function loadRegistrationRooms() {
-        const sel = document.getElementById('regRoom');
-        const res = await callApi('get_registration_rooms');
-        const available = (res && res.ok && Array.isArray(res.rooms))
-          ? res.rooms.filter(r => r.status !== 'ปิดปรับปรุง' && r.status !== 'มีผู้เช่า')
-          : [];
-  
-        if (available.length > 0) {
-          sel.innerHTML = available.map(r =>
-            `<option value="${esc(r.room)}">ห้อง ${esc(r.room)}${r.rent ? ` (${money(r.rent)} บ.)` : ''}</option>`
-          ).join('');
-        } else if (!sel.options.length) {
-          sel.innerHTML = '<option value="101">ห้อง 101</option>';
-        }
+      const sel = document.getElementById('regRoom');
+      const res = await callApi('get_registration_rooms');
+      const available = (res && res.ok && Array.isArray(res.rooms))
+        ? res.rooms.filter(r => r.status !== 'ปิดปรับปรุง' && r.status !== 'มีผู้เช่า')
+        : [];
+    
+      if (available.length > 0) {
+        sel.innerHTML = available.map(r =>
+          `<option value="${esc(r.room)}">ห้อง ${esc(r.room)}</option>`
+        ).join('');
+      } else if (!sel.options.length) {
+        sel.innerHTML = '<option value="101">ห้อง 101</option>';
       }
+    }
 
     async function register(btn) {
       if (!val('regRoom') || !val('regName')) return showToast('กรุณาเลือกห้องและกรอกชื่อ');
