@@ -50,12 +50,15 @@
     <p id="subtitle">กำลังเริ่มต้น...</p>
   </div>
 
-  <!-- ลงทะเบียนครั้งแรก -->
+<!-- ลงทะเบียนครั้งแรก -->
   <div id="secRegister" class="container hidden">
     <div class="card">
       <h3>ลงทะเบียนผู้เช่า</h3>
-      <p class="sub">กรอกรหัสห้องที่ได้รับตอนทำสัญญา ทำเพียงครั้งเดียว</p>
-      <label>รหัสห้อง</label><input id="regCode" type="text" placeholder="เช่น A7K2-101" autocapitalize="characters" />
+      <p class="sub">เลือกห้องพักและกรอกข้อมูล ทำเพียงครั้งเดียว</p>
+      <label>เลือกห้อง</label>
+      <select id="regRoom">
+        <option value="101">ห้อง 101</option>
+      </select>
       <label>ชื่อ-นามสกุล</label><input id="regName" type="text" />
       <label>เบอร์โทร</label><input id="regPhone" type="tel" />
       <button onclick="register(this)">ลงทะเบียน</button>
@@ -182,7 +185,34 @@
         sub.textContent = 'Error: ' + ((err && err.message) || err);
       }
     }
+    async function loadRegistrationRooms() {
+        const sel = document.getElementById('regRoom');
+        const res = await callApi('get_registration_rooms');
+        const available = (res && res.ok && Array.isArray(res.rooms))
+          ? res.rooms.filter(r => r.status !== 'ปิดปรับปรุง' && r.status !== 'มีผู้เช่า')
+          : [];
+  
+        if (available.length > 0) {
+          sel.innerHTML = available.map(r =>
+            `<option value="${esc(r.room)}">ห้อง ${esc(r.room)}${r.rent ? ` (${money(r.rent)} บ.)` : ''}</option>`
+          ).join('');
+        } else if (!sel.options.length) {
+          sel.innerHTML = '<option value="101">ห้อง 101</option>';
+        }
+      }
 
+    async function register(btn) {
+      if (!val('regRoom') || !val('regName')) return showToast('กรุณาเลือกห้องและกรอกชื่อ');
+      btn.disabled = true;
+      const res = await callApi('tenant_register', {
+        room: val('regRoom'),
+        name: val('regName'),
+        phone: val('regPhone')
+      });
+      btn.disabled = false;
+      showToast(res.message || res.error);
+      if (res.ok) loadHome();
+    }
     async function loadHome() {
       const sub = document.getElementById('subtitle');
       const res = await callApi('tenant_home');
@@ -191,6 +221,7 @@
 
       if (!res.registered) {
         sub.textContent = 'ยังไม่ได้ลงทะเบียน';
+        await loadRegistrationRooms();
         document.getElementById('secRegister').classList.remove('hidden');
         document.getElementById('secMain').classList.add('hidden');
         document.getElementById('nav').classList.add('hidden');
