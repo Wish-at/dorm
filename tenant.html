@@ -246,7 +246,7 @@
       document.getElementById('currentBillCard').innerHTML = current ? `
         <h3>บิลงวด ${fmtMonth(current.month)} ${badge(current.status)}</h3>
         <div class="total">${money(current.total)} บาท</div>
-        <div class="sub">ค่าห้อง ${money(current.rent)} บ. | น้ำ ${esc(current.water_unit)} หน่วย | ไฟ ${esc(current.elec_unit)} หน่วย</div>
+        <div class="sub">ค่าห้อง ${money(current.rent)} บ. | ค่าน้ำเหมาจ่าย ${money(current.water_unit)} บ. | ไฟ ${esc(current.elec_unit)} หน่วย</div>
         <div class="sub">ครบกำหนด: ${fmtDate(current.due_date)} | เลขที่บิล: ${esc(current.bill_id)}</div>
       ` : '<h3>ยังไม่มีบิล</h3><div class="sub">เมื่อหอออกบิล จะแจ้งเตือนทาง LINE</div>';
 
