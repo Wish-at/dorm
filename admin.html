@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการหอพัก (แอดมิน)</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root { --primary:#1d4ed8; --bg:#f3f4f6; --card:#fff; --text:#111827; --muted:#6b7280; --border:#e5e7eb; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
+    .header { background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:16px; }
+    .header.head-mode { background:linear-gradient(135deg,#4c1d95,#7c3aed); }
+    .header h1 { margin:0; font-size:18px; }
+    .header p { margin:4px 0 0; font-size:13px; opacity:.92; word-break:break-all; }
+    .container { padding:12px; max-width:720px; margin:0 auto; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
+    .card h3 { margin:0 0 10px; font-size:15px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+    input, select { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:8px; font-size:14px; margin-bottom:10px; }
+    button { padding:9px 12px; border:none; border-radius:8px; background:var(--primary); color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+    button:disabled { opacity:.5; }
+    button.btn-sm { padding:6px 10px; font-size:12px; margin:0 6px 6px 0; }
+    button.btn-ok { background:#059669; } button.btn-warn { background:#d97706; } button.btn-danger { background:#dc2626; }
+    button.btn-full { width:100%; }
+    .item { border-bottom:1px solid var(--border); padding:10px 0; font-size:13px; }
+    .item:last-child { border-bottom:none; }
+    .sub { font-size:12px; color:var(--muted); }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--border); display:flex; overflow-x:auto; }
+    .nav-btn { flex:1; background:none; color:var(--muted); border-radius:0; padding:10px 6px; font-size:11px; white-space:nowrap; }
+    .nav-btn.active { color:var(--primary); font-weight:700; border-top:2px solid var(--primary); }
+    .hidden { display:none; }
+    .toast { position:fixed; top:14px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; z-index:999; display:none; max-width:90%; }
+    img.slip { max-width:220px; border-radius:8px; margin:6px 0; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div id="appHeader" class="header">
+    <h1>ระบบจัดการหอพัก</h1>
+    <p id="roleSubtitle">กำลังตรวจสอบสิทธิ์...</p>
+  </div>
+
+  <div id="fallbackTenantView" class="container hidden">
+    <div class="card">
+      <h3>โหมดผู้เช่า</h3>
+      <p style="font-size:14px;color:#4b5563;">บัญชี LINE นี้ยังไม่มีสิทธิ์แอดมิน ใช้หน้าผู้เช่าเพื่อดูบิล ส่งสลิป หรือแจ้งซ่อมได้</p>
+      <p class="sub">LINE User ID ของคุณ (ส่งให้ head_admin เพื่อเพิ่มสิทธิ์):<br><span id="myUserId"></span></p>
+      <button class="btn-full" style="background:#06c755;" onclick="location.href=TENANT_LIFF_URL">เปิดหน้าผู้เช่า</button>
+    </div>
+  </div>
+
+  <div id="adminContainer" class="container hidden">
+    <div id="secSlips">
+      <div class="card"><h3>สลิปรอตรวจสอบ</h3><div id="slipsList">กำลังโหลด...</div></div>
+    </div>
+
+    <div id="secBills" class="hidden">
+      <div class="card">
+        <h3>ออกบิลรายเดือนและบันทึกเลขมิเตอร์</h3>
+        <label>ห้อง</label><select id="billRoom"></select>
+        <label>รอบเดือน (YYYY-MM)</label><input id="billMonth" type="month" />
+        <label>หน่วยน้ำที่ใช้</label><input id="billWater" type="number" value="0" min="0" />
+        <label>หน่วยไฟที่ใช้</label><input id="billElec" type="number" value="0" min="0" />
+        <label>วันครบกำหนดชำระ</label><input id="billDue" type="date" />
+        <button class="btn-full" onclick="createBill(this)">สร้างบิลและแจ้งผู้เช่า</button>
+      </div>
+      <div class="card"><h3>บิลทั้งหมด</h3><div id="allBillsList">กำลังโหลด...</div></div>
+    </div>
+
+    <div id="secRooms" class="hidden">
+      <div class="card"><h3>รายการแจ้งซ่อม</h3><div id="repairsAdminList">กำลังโหลด...</div></div>
+      <div class="card"><h3>สถานะห้องและผู้เช่า</h3><div id="roomsAdminList">กำลังโหลด...</div></div>
+    </div>
+
+    <div id="secHead" class="hidden">
+      <div class="card">
+        <h3>ตั้งค่าเรทค่าน้ำ / ค่าไฟ / ค่าปรับ และราคาห้อง</h3>
+        <label>ค่าน้ำต่อหน่วย (บาท)</label><input id="setWaterRate" type="number" step="0.01" />
+        <label>ค่าไฟต่อหน่วย (บาท)</label><input id="setElecRate" type="number" step="0.01" />
+        <label>ค่าปรับเกินกำหนดต่อวัน (บาท)</label><input id="setLateFee" type="number" step="0.01" />
+        <label>เลขห้องที่จะแก้ค่าเช่า / ค่าประกัน (ถ้าต้องการ)</label><input id="setTargetRoom" type="text" placeholder="เช่น 101" />
+        <label>ค่าเช่าห้องใหม่ (บาท)</label><input id="setRoomRent" type="number" />
+        <label>ค่าประกันห้องใหม่ (บาท)</label><input id="setRoomDeposit" type="number" />
+        <button class="btn-full" style="background:#7c3aed;" onclick="updateSettings(this)">บันทึกการตั้งค่าราคา</button>
+      </div>
+      <div class="card">
+        <h3>ยกเว้นหรือลดค่าปรับ / ปรับยอดบิล</h3>
+        <label>เลขที่บิล (bill_id)</label><input id="adjBillId" type="text" placeholder="BILL-101-202612" />
+        <label>ยอดรวมใหม่ (บาท)</label><input id="adjNewTotal" type="number" />
+        <label>เหตุผล</label><input id="adjReason" type="text" placeholder="ยกเว้นค่าปรับกรณีพิเศษ" />
+        <button class="btn-full btn-warn" onclick="adjustBill(this)">อัปเดตยอดบิล</button>
+      </div>
+      <div class="card">
+        <h3>อนุมัติคืนเงินประกันและการย้ายออก</h3>
+        <label>เลขห้องที่ย้ายออก</label><input id="chkRoom" type="text" placeholder="101" />
+        <label>ยอดคืนเงินประกัน (บาท)</label><input id="chkRefund" type="number" value="0" />
+        <button class="btn-full btn-ok" onclick="checkoutDeposit(this)">ยืนยันย้ายออกและคืนเงินประกัน</button>
+      </div>
+      <div class="card">
+        <h3>จัดการสิทธิ์แอดมิน</h3>
+        <label>LINE User ID ของแอดมิน</label><input id="admUserId" type="text" placeholder="U..." />
+        <label>ชื่อแอดมิน</label><input id="admName" type="text" placeholder="ชื่อแอดมิน" />
+        <button class="btn-sm btn-ok" onclick="manageAdmin('add', this)">เพิ่ม/เปิดใช้งาน</button>
+        <button class="btn-sm btn-warn" onclick="manageAdmin('suspend', this)">ระงับสิทธิ์</button>
+        <button class="btn-sm btn-danger" onclick="manageAdmin('remove', this)">ลบแอดมิน</button>
+        <div id="adminsList" style="margin-top:10px;"></div>
+      </div>
+      <div class="card">
+        <h3>รายงานรายรับรวมทุกเดือน และประวัติการทำงาน</h3>
+        <div id="reportSummary">กำลังโหลด...</div>
+        <div id="logsList" style="margin-top:10px;max-height:260px;overflow:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminNav" class="bottom-nav hidden">
+    <button class="nav-btn active" onclick="switchAdminTab('slips', this)">ตรวจสลิป</button>
+    <button class="nav-btn" onclick="switchAdminTab('bills', this)">ออกบิล</button>
+    <button class="nav-btn" onclick="switchAdminTab('rooms', this)">ห้อง/ซ่อม</button>
+    <button id="navHeadBtn" class="nav-btn hidden" onclick="switchAdminTab('head', this)">เจ้าของระบบ</button>
+  </div>
+
+  <script>
+    // ===== ตั้งค่า =====
+    const LIFF_ID = '2013112695-VYuMwIBK';
+    const TENANT_LIFF_URL = 'https://liff.line.me/2013112695-57gYEqQb';
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxJUFsBQNQHCpuiRVnNkXUx-eJ04fjVgxE8sdOAgEryt47FQaEJWHDdToDoCdF07kPi/exec';
+
+    let idToken = '';
+    let userRole = 'tenant';
+
+    // กันข้อความที่ผู้เช่าพิมพ์มาไม่ให้กลายเป็นโค้ดในหน้าแอดมิน
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function money(n) { return Number(n || 0).toLocaleString(); }
+    function fmtDate(v) { return v ? esc(String(v).slice(0, 10)) : '-'; }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    async function callApi(action, extra = {}) {
+      try {
+        idToken = liff.getIDToken() || idToken;
+        const r = await fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, idToken, ...extra })
+        });
+        const data = await r.json();
+        if (!data.ok && /ID Token|IdToken|expired/i.test(data.error || '')) {
+          showToast('เซสชันหมดอายุ กำลังเข้าสู่ระบบใหม่...');
+          setTimeout(() => liff.login({ redirectUri: location.href }), 1200);
+        }
+        return data;
+      } catch (e) {
+        return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message };
+      }
+    }
+
+    // กดปุ่มแล้วปิดปุ่มไว้จนกว่าจะเสร็จ กันกดซ้ำ
+    async function run(btn, action, extra) {
+      if (btn) btn.disabled = true;
+      const res = await callApi(action, extra);
+      if (btn) btn.disabled = false;
+      showToast(res.message || res.error || 'ไม่ได้รับการตอบกลับ');
+      if (res.ok) await refreshAdminDashboard();
+      return res;
+    }
+
+    function switchAdminTab(tab, btn) {
+      ['secSlips','secBills','secRooms','secHead'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const map = { slips:'secSlips', bills:'secBills', rooms:'secRooms' };
+      if (map[tab]) document.getElementById(map[tab]).classList.remove('hidden');
+      if (tab === 'head' && userRole === 'head_admin') {
+        document.getElementById('secHead').classList.remove('hidden');
+        loadHeadReports();
+      }
+      if (btn) btn.classList.add('active');
+    }
+
+    async function init() {
+      const sub = document.getElementById('roleSubtitle');
+      try {
+        sub.textContent = '1/4 กำลังเริ่มต้น LIFF...';
+        await Promise.race([
+          liff.init({ liffId: LIFF_ID }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('LIFF init ค้าง | หน้านี้อยู่ที่: ' + location.href)), 10000))
+        ]);
+
+        sub.textContent = '2/4 กำลังเช็กการเข้าสู่ระบบ...';
+        if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+
+        idToken = liff.getIDToken();
+        if (!idToken) { sub.textContent = 'Error: ไม่พบ ID Token (เปิด Scope openid ใน LINE Developers)'; return; }
+
+        sub.textContent = '3/4 กำลังตรวจสิทธิ์กับ Google Sheets...';
+        const boot = await callApi('bootstrap');
+        if (!boot || !boot.ok) { sub.textContent = 'ไม่ผ่าน: ' + ((boot && boot.error) || 'ไม่ได้รับการตอบกลับจากเซิร์ฟเวอร์'); return; }
+
+        sub.textContent = '4/4 กำลังโหลดข้อมูล...';
+        userRole = boot.user.role;
+        if (userRole === 'tenant') {
+          sub.textContent = 'เข้าสู่ระบบในฐานะผู้เช่า';
+          document.getElementById('myUserId').textContent = boot.user.line_user_id || '';
+          document.getElementById('fallbackTenantView').classList.remove('hidden');
+          return;
+        }
+
+        document.getElementById('adminContainer').classList.remove('hidden');
+        document.getElementById('adminNav').classList.remove('hidden');
+        sub.textContent = `${boot.user.admin_name} (${userRole})`;
+
+        const now = new Date();
+        document.getElementById('billMonth').value = now.toISOString().slice(0, 7);
+
+        if (userRole === 'head_admin') {
+          document.getElementById('appHeader').classList.add('head-mode');
+          document.getElementById('navHeadBtn').classList.remove('hidden');
+          const s = boot.settings || {};
+          document.getElementById('setWaterRate').value = s.water_rate ?? 18;
+          document.getElementById('setElecRate').value = s.elec_rate ?? 8;
+          document.getElementById('setLateFee').value = s.late_fee_per_day ?? 50;
+        }
+        await refreshAdminDashboard();
+      } catch (err) {
+        sub.textContent = 'Error: ' + ((err && err.message) || err);
+      }
+    }
+
+    async function refreshAdminDashboard() {
+      const res = await callApi('admin_dashboard');
+      if (!res || !res.ok) return showToast((res && res.error) || 'โหลดข้อมูลไม่สำเร็จ');
+
+      const pending = (res.payments || []).filter(p => String(p.verified).trim() === 'รอตรวจสอบ');
+      document.getElementById('slipsList').innerHTML = pending.length ? pending.map(p => {
+        const url = String(p.slip_url || '');
+        let slip = '';
+        if (url.startsWith('https://')) slip = `<div style="margin:6px 0;"><a href="${esc(url)}" target="_blank" rel="noopener">เปิดดูสลิป</a></div>`;
+        else if (url.startsWith('data:image')) slip = `<img class="slip" src="${esc(url)}" alt="สลิป" />`;
+        return `
+          <div class="item">
+            <div><strong>ห้อง ${esc(p.room)}</strong> | บิล ${esc(p.bill_id)} | ยอด <strong>${money(p.amount)} บาท</strong></div>
+            <div class="sub">ส่งเมื่อ: ${esc(p.sent_at)}</div>
+            ${slip}
+            <div style="margin-top:6px;">
+              <button class="btn-sm btn-ok" onclick="run(this,'admin_verify_slip',{bill_id:'${esc(p.bill_id)}',approve:true})">ยืนยันชำระ</button>
+              <button class="btn-sm btn-danger" onclick="run(this,'admin_verify_slip',{bill_id:'${esc(p.bill_id)}',approve:false})">ปฏิเสธ</button>
+            </div>
+          </div>`;
+      }).join('') : '<div class="item">ไม่มีสลิปรอตรวจสอบ</div>';
+
+      const sel = document.getElementById('billRoom');
+      sel.innerHTML = (res.rooms || []).map(r => `<option value="${esc(r.room)}">ห้อง ${esc(r.room)} (${esc(r.status)})</option>`).join('');
+
+      document.getElementById('allBillsList').innerHTML = (res.bills || []).slice().reverse().map(b => `
+        <div class="item"><strong>${esc(b.bill_id)}</strong> ห้อง ${esc(b.room)} งวด ${esc(String(b.month).slice(0, 7))} — <strong>${money(b.total)} บาท</strong> [${esc(b.status)}]
+        <div class="sub">ครบกำหนด: ${fmtDate(b.due_date)}</div></div>
+      `).join('') || '<div class="item">ยังไม่มีบิล</div>';
+
+      document.getElementById('repairsAdminList').innerHTML = (res.repairs || []).slice().reverse().map(r => `
+        <div class="item">
+          <div><strong>[${esc(r.repair_id)}] ห้อง ${esc(r.room)}: ${esc(r.title)}</strong> — ${esc(r.status)}</div>
+          <div style="color:#4b5563;">${esc(r.detail) || '-'}</div>
+          <div style="margin-top:6px;">
+            <button class="btn-sm btn-warn" onclick="run(this,'admin_update_repair',{repair_id:'${esc(r.repair_id)}',status:'กำลังดำเนินการ'})">กำลังดำเนินการ</button>
+            <button class="btn-sm btn-ok" onclick="run(this,'admin_update_repair',{repair_id:'${esc(r.repair_id)}',status:'เสร็จสิ้น'})">เสร็จสิ้น</button>
+          </div>
+        </div>
+      `).join('') || '<div class="item">ไม่มีรายการแจ้งซ่อม</div>';
+
+      document.getElementById('roomsAdminList').innerHTML = (res.rooms || []).map(r => {
+        const names = (res.tenants || []).filter(t => String(t.room) === String(r.room)).map(t => esc(t.name)).join(', ');
+        const room = esc(r.room);
+        return `
+          <div class="item">
+            <div><strong>ห้อง ${room}</strong> (ชั้น ${esc(r.floor)}) | ค่าเช่า ${money(r.rent)} บ. | สถานะ: <strong>${esc(r.status)}</strong></div>
+            <div style="color:#4b5563;">ผู้เช่า: ${names || '-'}</div>
+            <div style="margin-top:6px;">
+              <button class="btn-sm" onclick="run(this,'admin_manage_room',{room:'${room}',status:'ว่าง'})">ว่าง</button>
+              <button class="btn-sm btn-ok" onclick="run(this,'admin_manage_room',{room:'${room}',status:'มีผู้เช่า'})">มีผู้เช่า</button>
+              <button class="btn-sm btn-warn" onclick="run(this,'admin_manage_room',{room:'${room}',status:'ปิดปรับปรุง'})">ปิดปรับปรุง</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      if (res.admins) {
+        document.getElementById('adminsList').innerHTML = res.admins.map(a => `
+          <div class="item"><strong>${esc(a.name)}</strong> (${esc(a.role)}) — ${esc(a.status)}<br><span class="sub">${esc(a.line_user_id)}</span></div>
+        `).join('');
+      }
+    }
+
+    const val = id => document.getElementById(id).value.trim();
+
+    function createBill(btn) {
+      if (!val('billMonth') || !val('billDue')) return showToast('กรุณาเลือกรอบเดือนและวันครบกำหนด');
+      run(btn, 'admin_create_bill', {
+        room: val('billRoom'), month: val('billMonth'),
+        water_unit: val('billWater'), elec_unit: val('billElec'), due_date: val('billDue')
+      });
+    }
+
+    function updateSettings(btn) {
+      run(btn, 'head_update_settings', {
+        water_rate: val('setWaterRate'), elec_rate: val('setElecRate'), late_fee_per_day: val('setLateFee'),
+        target_room: val('setTargetRoom'), room_rent: val('setRoomRent'), room_deposit: val('setRoomDeposit')
+      });
+    }
+
+    function adjustBill(btn) {
+      if (!val('adjBillId') || val('adjNewTotal') === '') return showToast('กรุณาระบุเลขที่บิลและยอดใหม่');
+      run(btn, 'head_adjust_bill', { bill_id: val('adjBillId'), new_total: val('adjNewTotal'), reason: val('adjReason') });
+    }
+
+    function checkoutDeposit(btn) {
+      if (!val('chkRoom')) return showToast('กรุณาระบุเลขห้อง');
+      run(btn, 'head_checkout_deposit', { room: val('chkRoom'), refund_amount: val('chkRefund') });
+    }
+
+    function manageAdmin(subAction, btn) {
+      if (!val('admUserId')) return showToast('กรุณาระบุ LINE User ID');
+      run(btn, 'head_manage_admin', { sub_action: subAction, target_user_id: val('admUserId'), target_name: val('admName') })
+        .then(res => { if (res.ok && userRole === 'head_admin') loadHeadReports(); });
+    }
+
+    async function loadHeadReports() {
+      const res = await callApi('head_reports_logs');
+      if (!res || !res.ok) return;
+      const byMonth = Object.entries(res.revenue_by_month || {})
+        .map(([m, v]) => `<div>เดือน ${esc(String(m).slice(0, 7))}: <strong>${money(v)} บาท</strong></div>`).join('');
+      document.getElementById('reportSummary').innerHTML = `
+        <div>รายรับรวมทั้งหมด (ชำระแล้ว): <strong>${money(res.total_paid)} บาท</strong></div>
+        ${byMonth || '<div>ยังไม่มีบิลที่ชำระแล้ว</div>'}`;
+      document.getElementById('logsList').innerHTML = (res.logs || []).map(l => `
+        <div class="item"><div><strong>[${esc(l.action)}]</strong> ${esc(l.admin_name)} — ${esc(l.detail)}</div>
+        <div class="sub">${esc(l.timestamp)}</div></div>`).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบผู้เช่าหอพัก</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root { --primary:#06a94d; --bg:#f3f4f6; --card:#fff; --text:#111827; --muted:#6b7280; --border:#e5e7eb; }
+    * { box-sizing:border-box; font-family:-apple-system, BlinkMacSystemFont, "Noto Sans Thai", sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
+    .header { background:linear-gradient(135deg,#047857,#06c755); color:#fff; padding:16px; }
+    .header h1 { margin:0; font-size:18px; }
+    .header p { margin:4px 0 0; font-size:13px; opacity:.92; word-break:break-all; }
+    .container { padding:12px; max-width:640px; margin:0 auto; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
+    .card h3 { margin:0 0 10px; font-size:15px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+    input, select, textarea { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:8px; font-size:14px; margin-bottom:10px; }
+    textarea { min-height:80px; resize:vertical; }
+    button { padding:10px 12px; border:none; border-radius:8px; background:var(--primary); color:#fff; font-size:14px; font-weight:600; cursor:pointer; width:100%; }
+    button:disabled { opacity:.5; }
+    .item { border-bottom:1px solid var(--border); padding:10px 0; font-size:13px; }
+    .item:last-child { border-bottom:none; }
+    .sub { font-size:12px; color:var(--muted); }
+    .total { font-size:22px; font-weight:700; margin:4px 0; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; background:#e5e7eb; }
+    .b-paid { background:#d1fae5; color:#065f46; } .b-wait { background:#fef3c7; color:#92400e; }
+    .b-due { background:#dbeafe; color:#1e40af; } .b-late { background:#fee2e2; color:#991b1b; }
+    .bank { background:#f0fdf4; border:1px dashed #86efac; border-radius:8px; padding:10px; font-size:13px; margin-bottom:10px; }
+    #slipPreview { max-width:100%; max-height:260px; border-radius:8px; margin-bottom:10px; display:none; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--border); display:flex; }
+    .nav-btn { flex:1; background:none; color:var(--muted); border-radius:0; padding:12px 6px; font-size:12px; width:auto; }
+    .nav-btn.active { color:var(--primary); font-weight:700; border-top:2px solid var(--primary); }
+    .hidden { display:none; }
+    .toast { position:fixed; top:14px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; z-index:999; display:none; max-width:90%; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="header">
+    <h1 id="dormName">ระบบผู้เช่าหอพัก</h1>
+    <p id="subtitle">กำลังเริ่มต้น...</p>
+  </div>
+
+  <!-- ลงทะเบียนครั้งแรก -->
+  <div id="secRegister" class="container hidden">
+    <div class="card">
+      <h3>ลงทะเบียนผู้เช่า</h3>
+      <p class="sub">กรอกรหัสห้องที่ได้รับตอนทำสัญญา ทำเพียงครั้งเดียว</p>
+      <label>รหัสห้อง</label><input id="regCode" type="text" placeholder="เช่น A7K2-101" autocapitalize="characters" />
+      <label>ชื่อ-นามสกุล</label><input id="regName" type="text" />
+      <label>เบอร์โทร</label><input id="regPhone" type="tel" />
+      <button onclick="register(this)">ลงทะเบียน</button>
+    </div>
+  </div>
+
+  <div id="secMain" class="container hidden">
+    <!-- บิล / ส่งสลิป -->
+    <div id="tabBills">
+      <div class="card" id="currentBillCard"></div>
+      <div class="card" id="payCard">
+        <h3>ส่งสลิปโอนเงิน</h3>
+        <div class="bank" id="bankInfo"></div>
+        <label>บิลที่ชำระ</label><select id="payBill" onchange="fillAmount()"></select>
+        <label>ยอดที่โอน (บาท)</label><input id="payAmount" type="number" step="0.01" />
+        <label>รูปสลิป</label><input id="payFile" type="file" accept="image/*" onchange="previewSlip()" />
+        <img id="slipPreview" alt="ตัวอย่างสลิป" />
+        <button onclick="submitSlip(this)">ส่งสลิป</button>
+      </div>
+      <div class="card"><h3>ประวัติบิลและการชำระ</h3><div id="billHistory"></div></div>
+    </div>
+
+    <!-- แจ้งซ่อม -->
+    <div id="tabRepair" class="hidden">
+      <div class="card">
+        <h3>แจ้งซ่อม</h3>
+        <label>เรื่อง</label>
+        <select id="repTitle">
+          <option>น้ำรั่ว / ท่อตัน</option><option>ไฟฟ้า / หลอดไฟ</option><option>แอร์</option>
+          <option>ประตู / หน้าต่าง / กุญแจ</option><option>อินเทอร์เน็ต</option><option>อื่นๆ</option>
+        </select>
+        <label>รายละเอียด</label><textarea id="repDetail" placeholder="อธิบายปัญหา และช่วงเวลาที่สะดวกให้ช่างเข้า"></textarea>
+        <button onclick="createRepair(this)">ส่งเรื่องแจ้งซ่อม</button>
+      </div>
+      <div class="card"><h3>รายการแจ้งซ่อมของห้อง</h3><div id="repairList"></div></div>
+    </div>
+  </div>
+
+  <div id="nav" class="bottom-nav hidden">
+    <button class="nav-btn active" onclick="switchTab('bills', this)">บิล / ส่งสลิป</button>
+    <button class="nav-btn" onclick="switchTab('repair', this)">แจ้งซ่อม</button>
+  </div>
+
+  <script>
+    // ===== ตั้งค่า (แก้ข้อมูลบัญชีให้เป็นของหอคุณ) =====
+    const LIFF_ID = '2013112695-57gYEqQb';
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxJUFsBQNQHCpuiRVnNkXUx-eJ04fjVgxE8sdOAgEryt47FQaEJWHDdToDoCdF07kPi/exec';
+    const BANK_INFO = {
+      bank: '[ชื่อธนาคาร]',
+      accountName: '[ชื่อบัญชี]',
+      accountNo: '[เลขบัญชี]',
+      promptpay: '[เบอร์/เลขพร้อมเพย์]'
+    };
+
+    let idToken = '';
+    let home = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function money(n) { return Number(n || 0).toLocaleString(); }
+    function fmtDate(v) { return v ? esc(String(v).slice(0, 10)) : '-'; }
+    function fmtMonth(v) { return esc(String(v || '').slice(0, 7)); }
+    const val = id => document.getElementById(id).value.trim();
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function badge(status) {
+      const s = String(status || '').trim();
+      const cls = s === 'ชำระแล้ว' ? 'b-paid' : s === 'รอตรวจสอบ' ? 'b-wait' : s === 'เกินกำหนด' ? 'b-late' : 'b-due';
+      return `<span class="badge ${cls}">${esc(s)}</span>`;
+    }
+
+    async function callApi(action, extra = {}) {
+      try {
+        idToken = liff.getIDToken() || idToken;
+        const r = await fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, idToken, ...extra })
+        });
+        const data = await r.json();
+        if (!data.ok && /ID Token|IdToken|expired/i.test(data.error || '')) {
+          showToast('เซสชันหมดอายุ กำลังเข้าสู่ระบบใหม่...');
+          setTimeout(() => liff.login({ redirectUri: location.href }), 1200);
+        }
+        return data;
+      } catch (e) {
+        return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message };
+      }
+    }
+
+    function switchTab(tab, btn) {
+      document.getElementById('tabBills').classList.toggle('hidden', tab !== 'bills');
+      document.getElementById('tabRepair').classList.toggle('hidden', tab !== 'repair');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function init() {
+      const sub = document.getElementById('subtitle');
+      try {
+        sub.textContent = '1/3 กำลังเริ่มต้น LIFF...';
+        await Promise.race([
+          liff.init({ liffId: LIFF_ID }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('LIFF init ค้าง | หน้านี้อยู่ที่: ' + location.href)), 10000))
+        ]);
+        if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+        idToken = liff.getIDToken();
+        if (!idToken) { sub.textContent = 'Error: ไม่พบ ID Token (เปิด Scope openid ใน LINE Developers)'; return; }
+
+        sub.textContent = '2/3 กำลังตรวจสอบบัญชี...';
+        const boot = await callApi('bootstrap');
+        if (!boot.ok) { sub.textContent = 'ไม่ผ่าน: ' + boot.error; return; }
+        if (boot.settings && boot.settings.dorm_name) document.getElementById('dormName').textContent = boot.settings.dorm_name;
+
+        sub.textContent = '3/3 กำลังโหลดข้อมูล...';
+        await loadHome();
+      } catch (err) {
+        sub.textContent = 'Error: ' + ((err && err.message) || err);
+      }
+    }
+
+    async function loadHome() {
+      const sub = document.getElementById('subtitle');
+      const res = await callApi('tenant_home');
+      if (!res.ok) { sub.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + res.error; return; }
+      home = res;
+
+      if (!res.registered) {
+        sub.textContent = 'ยังไม่ได้ลงทะเบียน';
+        document.getElementById('secRegister').classList.remove('hidden');
+        document.getElementById('secMain').classList.add('hidden');
+        document.getElementById('nav').classList.add('hidden');
+        return;
+      }
+
+      sub.textContent = `ห้อง ${res.tenant.room} | ${res.tenant.name}`;
+      document.getElementById('secRegister').classList.add('hidden');
+      document.getElementById('secMain').classList.remove('hidden');
+      document.getElementById('nav').classList.remove('hidden');
+
+      document.getElementById('bankInfo').innerHTML = `
+        <div>ธนาคาร: <strong>${esc(BANK_INFO.bank)}</strong></div>
+        <div>ชื่อบัญชี: <strong>${esc(BANK_INFO.accountName)}</strong></div>
+        <div>เลขที่บัญชี: <strong>${esc(BANK_INFO.accountNo)}</strong></div>
+        <div>พร้อมเพย์: <strong>${esc(BANK_INFO.promptpay)}</strong></div>`;
+
+      const bills = res.bills || [];
+      const unpaid = bills.filter(b => String(b.status).trim() !== 'ชำระแล้ว');
+      const current = unpaid[0] || bills[0];
+
+      document.getElementById('currentBillCard').innerHTML = current ? `
+        <h3>บิลงวด ${fmtMonth(current.month)} ${badge(current.status)}</h3>
+        <div class="total">${money(current.total)} บาท</div>
+        <div class="sub">ค่าห้อง ${money(current.rent)} บ. | น้ำ ${esc(current.water_unit)} หน่วย | ไฟ ${esc(current.elec_unit)} หน่วย</div>
+        <div class="sub">ครบกำหนด: ${fmtDate(current.due_date)} | เลขที่บิล: ${esc(current.bill_id)}</div>
+      ` : '<h3>ยังไม่มีบิล</h3><div class="sub">เมื่อหอออกบิล จะแจ้งเตือนทาง LINE</div>';
+
+      // ส่งสลิปได้เฉพาะบิลที่ยังไม่ชำระและไม่ได้รอตรวจสอบ
+      const payable = bills.filter(b => ['รอชำระ', 'เกินกำหนด'].includes(String(b.status).trim()));
+      document.getElementById('payCard').classList.toggle('hidden', payable.length === 0);
+      document.getElementById('payBill').innerHTML = payable.map(b =>
+        `<option value="${esc(b.bill_id)}">งวด ${fmtMonth(b.month)} — ${money(b.total)} บาท</option>`).join('');
+      fillAmount();
+
+      const payments = res.payments || [];
+      document.getElementById('billHistory').innerHTML = bills.map(b => {
+        const pays = payments.filter(p => String(p.bill_id) === String(b.bill_id))
+          .map(p => `<div class="sub">ส่งสลิป ${esc(p.sent_at)} — ${money(p.amount)} บ. (${esc(p.verified)})</div>`).join('');
+        return `<div class="item"><strong>งวด ${fmtMonth(b.month)}</strong> — ${money(b.total)} บาท ${badge(b.status)}${pays}</div>`;
+      }).join('') || '<div class="item">ยังไม่มีประวัติ</div>';
+
+      document.getElementById('repairList').innerHTML = (res.repairs || []).slice().reverse().map(r => `
+        <div class="item"><strong>${esc(r.title)}</strong> — ${esc(r.status)}
+        <div class="sub">${esc(r.detail) || '-'}</div><div class="sub">${esc(r.repair_id)}</div></div>
+      `).join('') || '<div class="item">ยังไม่มีรายการแจ้งซ่อม</div>';
+    }
+
+    function fillAmount() {
+      const b = (home && home.bills || []).find(x => String(x.bill_id) === val('payBill'));
+      document.getElementById('payAmount').value = b ? b.total : '';
+    }
+
+    function previewSlip() {
+      const f = document.getElementById('payFile').files[0];
+      const img = document.getElementById('slipPreview');
+      if (!f) { img.style.display = 'none'; return; }
+      img.src = URL.createObjectURL(f);
+      img.style.display = 'block';
+    }
+
+    // ย่อรูปให้เล็กลงก่อนส่ง (ยังอ่าน QR บนสลิปได้)
+    function compressImage(file, maxSide = 1200, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => reject(new Error('อ่านไฟล์รูปไม่ได้'));
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    async function register(btn) {
+      if (!val('regCode') || !val('regName')) return showToast('กรุณากรอกรหัสห้องและชื่อ');
+      btn.disabled = true;
+      const res = await callApi('tenant_register', { room_code: val('regCode'), name: val('regName'), phone: val('regPhone') });
+      btn.disabled = false;
+      showToast(res.message || res.error);
+      if (res.ok) loadHome();
+    }
+
+    async function submitSlip(btn) {
+      const file = document.getElementById('payFile').files[0];
+      if (!val('payBill')) return showToast('ไม่มีบิลที่ต้องชำระ');
+      if (!val('payAmount')) return showToast('กรุณากรอกยอดที่โอน');
+      if (!file) return showToast('กรุณาแนบรูปสลิป');
+      btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+      try {
+        const dataUrl = await compressImage(file);
+        const res = await callApi('tenant_submit_slip', { bill_id: val('payBill'), amount: val('payAmount'), slip_url: dataUrl });
+        showToast(res.message || res.error);
+        if (res.ok) {
+          document.getElementById('payFile').value = '';
+          document.getElementById('slipPreview').style.display = 'none';
+          loadHome();
+        }
+      } catch (e) {
+        showToast(e.message);
+      }
+      btn.disabled = false; btn.textContent = 'ส่งสลิป';
+    }
+
+    async function createRepair(btn) {
+      btn.disabled = true;
+      const res = await callApi('tenant_create_repair', { title: val('repTitle'), detail: val('repDetail') });
+      btn.disabled = false;
+      showToast(res.message || res.error);
+      if (res.ok) { document.getElementById('repDetail').value = ''; loadHome(); }
+    }
+
+    init();
+  </script>
+</body>
+</html>
