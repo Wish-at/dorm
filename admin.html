@@ -69,7 +69,6 @@
         <h3>ออกบิลรายเดือนและบันทึกเลขมิเตอร์</h3>
         <label>ห้อง</label><select id="billRoom"></select>
         <label>รอบเดือน (YYYY-MM)</label><input id="billMonth" type="month" />
-        <label>หน่วยน้ำที่ใช้</label><input id="billWater" type="number" value="0" min="0" />
         <label>หน่วยไฟที่ใช้</label><input id="billElec" type="number" value="0" min="0" />
         <label>วันครบกำหนดชำระ</label><input id="billDue" type="date" />
         <button class="btn-full" onclick="createBill(this)">สร้างบิลและแจ้งผู้เช่า</button>
@@ -233,7 +232,7 @@
           document.getElementById('appHeader').classList.add('head-mode');
           document.getElementById('navHeadBtn').classList.remove('hidden');
           const s = boot.settings || {};
-          document.getElementById('setWaterRate').value = s.water_rate ?? 18;
+          document.getElementById('setWaterRate').value = s.water_rate ?? 300;
           document.getElementById('setElecRate').value = s.elec_rate ?? 8;
           document.getElementById('setLateFee').value = s.late_fee_per_day ?? 50;
         }
@@ -312,7 +311,7 @@
       if (!val('billMonth') || !val('billDue')) return showToast('กรุณาเลือกรอบเดือนและวันครบกำหนด');
       run(btn, 'admin_create_bill', {
         room: val('billRoom'), month: val('billMonth'),
-        water_unit: val('billWater'), elec_unit: val('billElec'), due_date: val('billDue')
+        elec_unit: val('billElec'), due_date: val('billDue')
       });
     }
 
