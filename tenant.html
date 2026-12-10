@@ -173,12 +173,7 @@
         idToken = liff.getIDToken();
         if (!idToken) { sub.textContent = 'Error: ไม่พบ ID Token (เปิด Scope openid ใน LINE Developers)'; return; }
 
-        sub.textContent = '2/3 กำลังตรวจสอบบัญชี...';
-        const boot = await callApi('bootstrap');
-        if (!boot.ok) { sub.textContent = 'ไม่ผ่าน: ' + boot.error; return; }
-        if (boot.settings && boot.settings.dorm_name) document.getElementById('dormName').textContent = boot.settings.dorm_name;
-
-        sub.textContent = '3/3 กำลังโหลดข้อมูล...';
+        sub.textContent = '2/3 กำลังโหลดข้อมูล...';
         await loadHome();
       } catch (err) {
         sub.textContent = 'Error: ' + ((err && err.message) || err);
@@ -186,7 +181,7 @@
     }
     async function loadRegistrationRooms() {
       const sel = document.getElementById('regRoom');
-      const res = await callApi('get_registration_rooms');
+      const res = home && home.rooms ? { ok: true, rooms: home.rooms } : await callApi('get_registration_rooms');
       const available = (res && res.ok && Array.isArray(res.rooms))
         ? res.rooms.filter(r => r.status !== 'ปิดปรับปรุง' && r.status !== 'มีผู้เช่า')
         : [];
@@ -214,10 +209,10 @@
     }
     async function loadHome() {
       const sub = document.getElementById('subtitle');
-      const res = await callApi('tenant_home');
+      const res = await callApi('tenant_init');
       if (!res.ok) { sub.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + res.error; return; }
       home = res;
-
+      if (res.settings && res.settings.dorm_name) document.getElementById('dormName').textContent = res.settings.dorm_name;
       if (!res.registered) {
         sub.textContent = 'ยังไม่ได้ลงทะเบียน';
         await loadRegistrationRooms();
@@ -235,8 +230,7 @@
       document.getElementById('bankInfo').innerHTML = `
         <div>ธนาคาร: <strong>${esc(BANK_INFO.bank)}</strong></div>
         <div>ชื่อบัญชี: <strong>${esc(BANK_INFO.accountName)}</strong></div>
-        <div>เลขที่บัญชี: <strong>${esc(BANK_INFO.accountNo)}</strong></div>
-        <div>พร้อมเพย์: <strong>${esc(BANK_INFO.promptpay)}</strong></div>`;
+        <div>เลขที่บัญชี: <strong>${esc(BANK_INFO.accountNo)}</strong></div>`;
 
       const bills = res.bills || [];
       const unpaid = bills.filter(b => String(b.status).trim() !== 'ชำระแล้ว');
@@ -297,15 +291,6 @@
         img.onerror = () => reject(new Error('อ่านไฟล์รูปไม่ได้'));
         img.src = URL.createObjectURL(file);
       });
-    }
-
-    async function register(btn) {
-      if (!val('regCode') || !val('regName')) return showToast('กรุณากรอกรหัสห้องและชื่อ');
-      btn.disabled = true;
-      const res = await callApi('tenant_register', { room_code: val('regCode'), name: val('regName'), phone: val('regPhone') });
-      btn.disabled = false;
-      showToast(res.message || res.error);
-      if (res.ok) loadHome();
     }
 
     async function submitSlip(btn) {
