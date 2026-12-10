@@ -5,33 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบจัดการหอพัก (แอดมิน)</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --primary:#1d4ed8; --bg:#f3f4f6; --card:#fff; --text:#111827; --muted:#6b7280; --border:#e5e7eb; }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
-    .header { background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:16px; }
-    .header.head-mode { background:linear-gradient(135deg,#4c1d95,#7c3aed); }
-    .header h1 { margin:0; font-size:18px; }
-    .header p { margin:4px 0 0; font-size:13px; opacity:.92; word-break:break-all; }
-    .container { padding:12px; max-width:720px; margin:0 auto; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
-    .card h3 { margin:0 0 10px; font-size:15px; }
-    label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
-    input, select { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:8px; font-size:14px; margin-bottom:10px; }
-    button { padding:9px 12px; border:none; border-radius:8px; background:var(--primary); color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
-    button:disabled { opacity:.5; }
-    button.btn-sm { padding:6px 10px; font-size:12px; margin:0 6px 6px 0; }
-    button.btn-ok { background:#059669; } button.btn-warn { background:#d97706; } button.btn-danger { background:#dc2626; }
-    button.btn-full { width:100%; }
-    .item { border-bottom:1px solid var(--border); padding:10px 0; font-size:13px; }
-    .item:last-child { border-bottom:none; }
-    .sub { font-size:12px; color:var(--muted); }
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--border); display:flex; overflow-x:auto; }
-    .nav-btn { flex:1; background:none; color:var(--muted); border-radius:0; padding:10px 6px; font-size:11px; white-space:nowrap; }
-    .nav-btn.active { color:var(--primary); font-weight:700; border-top:2px solid var(--primary); }
-    .hidden { display:none; }
-    .toast { position:fixed; top:14px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; z-index:999; display:none; max-width:90%; }
-    img.slip { max-width:220px; border-radius:8px; margin:6px 0; }
+  :root{--bg:#eef1f4;--surface:#fff;--ink:#16202b;--muted:#5d6b7a;--line:#dde3e9;--accent:#24508f;--accent-ink:#fff;--accent-soft:#dbe6f5;--ok:#0f8a5f;--warn:#b86e00;--danger:#c2362b;--radius:14px;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f151b;--surface:#18212a;--ink:#e8edf2;--muted:#94a3b3;--line:#283441;--accent-soft:#1d3354;color-scheme:dark}}
+  *{box-sizing:border-box;font-family:"IBM Plex Sans Thai",-apple-system,"Noto Sans Thai",sans-serif}
+  body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .header{position:sticky;top:0;z-index:20;background:var(--accent);color:var(--accent-ink);padding:calc(14px + env(safe-area-inset-top,0px)) 18px 16px;border-radius:0 0 22px 22px}
+  .header.head-mode{background:#5b3fc4}
+  .header h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .header p{margin:2px 0 0;font-size:13px;opacity:.88;word-break:break-all}
+  .container{padding:16px 14px;max-width:680px;margin:0 auto}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 12px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:0 0 4px}
+  input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;margin-bottom:14px;background:var(--surface);color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  input[type=file]{padding:10px;border-style:dashed;background:var(--accent-soft)}
+  button{min-height:46px;padding:10px 14px;border:none;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:600;cursor:pointer;width:100%;transition:transform .08s}
+  button:active{transform:scale(.98)} button:disabled{opacity:.5}
+  button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+  button.btn-sm{width:auto;min-height:36px;padding:6px 12px;font-size:13px;margin:0 6px 6px 0;border-radius:99px}
+  button.btn-ok{background:var(--ok)} button.btn-warn{background:var(--warn)} button.btn-danger{background:var(--danger)}
+  .item{border-bottom:1px solid var(--line);padding:12px 0;font-size:14px} .item:last-child{border-bottom:none;padding-bottom:0}
+  .sub{font-size:13px;color:var(--muted)}
+  .total{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink)}
+  .b-paid{background:#d6f3e6;color:#0b6b49}.b-wait{background:#fdeccc;color:#8a5300}.b-due{background:var(--accent-soft);color:var(--ink)}.b-late{background:#fbdcd8;color:#9c2a20}
+  .bank{background:var(--accent-soft);border-radius:10px;padding:12px;font-size:14px;margin-bottom:14px}
+  #slipPreview,img.slip{max-width:100%;max-height:300px;border-radius:10px;margin:6px 0 12px;display:block}
+  #slipPreview{display:none}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .nav-btn{flex:1;width:auto;background:none;color:var(--muted);border-radius:0;min-height:60px;padding:8px 4px;font-size:12px;white-space:nowrap}
+  .nav-btn.active{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+  .hidden{display:none!important}
+  .toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:14px;z-index:999;display:none;max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  @media (prefers-reduced-motion:reduce){button{transition:none}}
   </style>
 </head>
 <body>
@@ -44,7 +53,7 @@
   <div id="fallbackTenantView" class="container hidden">
     <div class="card">
       <h3>โหมดผู้เช่า</h3>
-      <p style="font-size:14px;color:#4b5563;">บัญชี LINE นี้ยังไม่มีสิทธิ์แอดมิน ใช้หน้าผู้เช่าเพื่อดูบิล ส่งสลิป หรือแจ้งซ่อมได้</p>
+      <p class="sub">บัญชี LINE นี้ยังไม่มีสิทธิ์แอดมิน ใช้หน้าผู้เช่าเพื่อดูบิล ส่งสลิป หรือแจ้งซ่อมได้</p>
       <p class="sub">LINE User ID ของคุณ (ส่งให้ head_admin เพื่อเพิ่มสิทธิ์):<br><span id="myUserId"></span></p>
       <button class="btn-full" style="background:#06c755;" onclick="location.href=TENANT_LIFF_URL">เปิดหน้าผู้เช่า</button>
     </div>
@@ -82,7 +91,7 @@
         <label>เลขห้องที่จะแก้ค่าเช่า / ค่าประกัน (ถ้าต้องการ)</label><input id="setTargetRoom" type="text" placeholder="เช่น 101" />
         <label>ค่าเช่าห้องใหม่ (บาท)</label><input id="setRoomRent" type="number" />
         <label>ค่าประกันห้องใหม่ (บาท)</label><input id="setRoomDeposit" type="number" />
-        <button class="btn-full" style="background:#7c3aed;" onclick="updateSettings(this)">บันทึกการตั้งค่าราคา</button>
+        <button class="btn-full" style="background:#5b3fc4;" onclick="updateSettings(this)">บันทึกการตั้งค่าราคา</button>
       </div>
       <div class="card">
         <h3>ยกเว้นหรือลดค่าปรับ / ปรับยอดบิล</h3>
@@ -115,10 +124,10 @@
   </div>
 
   <div id="adminNav" class="bottom-nav hidden">
-    <button class="nav-btn active" onclick="switchAdminTab('slips', this)">ตรวจสลิป</button>
-    <button class="nav-btn" onclick="switchAdminTab('bills', this)">ออกบิล</button>
-    <button class="nav-btn" onclick="switchAdminTab('rooms', this)">ห้อง/ซ่อม</button>
-    <button id="navHeadBtn" class="nav-btn hidden" onclick="switchAdminTab('head', this)">เจ้าของระบบ</button>
+    <button class="nav-btn active" onclick="switchAdminTab('slips', this)">🧾<br>ตรวจสลิป</button>
+    <button class="nav-btn" onclick="switchAdminTab('bills', this)">📝<br>ออกบิล</button>
+    <button class="nav-btn" onclick="switchAdminTab('rooms', this)">🏠<br>ห้อง/ซ่อม</button>
+    <button id="navHeadBtn" class="nav-btn hidden" onclick="switchAdminTab('head', this)">🔑<br>เจ้าของระบบ</button>
   </div>
 
   <script>
@@ -267,7 +276,7 @@
       document.getElementById('repairsAdminList').innerHTML = (res.repairs || []).slice().reverse().map(r => `
         <div class="item">
           <div><strong>[${esc(r.repair_id)}] ห้อง ${esc(r.room)}: ${esc(r.title)}</strong> — ${esc(r.status)}</div>
-          <div style="color:#4b5563;">${esc(r.detail) || '-'}</div>
+          <div class="sub">${esc(r.detail) || '-'}</div>
           <div style="margin-top:6px;">
             <button class="btn-sm btn-warn" onclick="run(this,'admin_update_repair',{repair_id:'${esc(r.repair_id)}',status:'กำลังดำเนินการ'})">กำลังดำเนินการ</button>
             <button class="btn-sm btn-ok" onclick="run(this,'admin_update_repair',{repair_id:'${esc(r.repair_id)}',status:'เสร็จสิ้น'})">เสร็จสิ้น</button>
@@ -281,7 +290,7 @@
         return `
           <div class="item">
             <div><strong>ห้อง ${room}</strong> (ชั้น ${esc(r.floor)}) | ค่าเช่า ${money(r.rent)} บ. | สถานะ: <strong>${esc(r.status)}</strong></div>
-            <div style="color:#4b5563;">ผู้เช่า: ${names || '-'}</div>
+            <div class="sub">ผู้เช่า: ${names || '-'}</div>
             <div style="margin-top:6px;">
               <button class="btn-sm" onclick="run(this,'admin_manage_room',{room:'${room}',status:'ว่าง'})">ว่าง</button>
               <button class="btn-sm btn-ok" onclick="run(this,'admin_manage_room',{room:'${room}',status:'มีผู้เช่า'})">มีผู้เช่า</button>
