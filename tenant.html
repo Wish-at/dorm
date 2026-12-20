@@ -5,16 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบผู้เช่าหอพัก</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-  :root{--bg:#eef1f4;--surface:#fff;--ink:#16202b;--muted:#5d6b7a;--line:#dde3e9;--accent:#0a7f5a;--accent-ink:#fff;--accent-soft:#d5f0e5;--ok:#0f8a5f;--warn:#b86e00;--danger:#c2362b;--radius:14px;color-scheme:light}
+  :root{--bg:#eef1f4;--surface:#fff;--ink:#16202b;--muted:#5d6b7a;--line:#dde3e9;--accent:#0a7f5a;--accent-ink:#fff;--accent-soft:#d5f0e5;--radius:14px;color-scheme:light}
   @media (prefers-color-scheme:dark){:root{--bg:#0f151b;--surface:#18212a;--ink:#e8edf2;--muted:#94a3b3;--line:#283441;--accent-soft:#123d30;color-scheme:dark}}
-  *{box-sizing:border-box;font-family:"IBM Plex Sans Thai",-apple-system,"Noto Sans Thai",sans-serif}
+  *{box-sizing:border-box;font-family:"IBM Plex Sans Thai","Noto Sans Myanmar",-apple-system,"Noto Sans Thai",sans-serif}
   body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  html[lang=my] body{line-height:1.85}
   .header{position:sticky;top:0;z-index:20;background:var(--accent);color:var(--accent-ink);padding:calc(14px + env(safe-area-inset-top,0px)) 18px 16px;border-radius:0 0 22px 22px}
-  .header.head-mode{background:#5b3fc4}
-  .header h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .header h1{margin:0;font-size:19px;font-weight:700;padding-right:96px}
   .header p{margin:2px 0 0;font-size:13px;opacity:.88;word-break:break-all}
+  #langSel{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));width:auto;min-height:36px;padding:4px 8px;margin:0;font-size:14px;border:none;border-radius:99px;background:rgba(255,255,255,.2);color:#fff}
+  #langSel option{color:#16202b}
   .container{padding:16px 14px;max-width:680px;margin:0 auto}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
   .card h3{margin:0 0 12px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -22,88 +24,87 @@
   input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;margin-bottom:14px;background:var(--surface);color:var(--ink)}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
   input[type=file]{padding:10px;border-style:dashed;background:var(--accent-soft)}
-  button{min-height:46px;padding:10px 14px;border:none;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:600;cursor:pointer;width:100%;transition:transform .08s}
+  button{min-height:46px;padding:10px 14px;border:none;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:600;cursor:pointer;width:100%}
   button:active{transform:scale(.98)} button:disabled{opacity:.5}
-  button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
-  button.btn-sm{width:auto;min-height:36px;padding:6px 12px;font-size:13px;margin:0 6px 6px 0;border-radius:99px}
-  button.btn-ok{background:var(--ok)} button.btn-warn{background:var(--warn)} button.btn-danger{background:var(--danger)}
   .item{border-bottom:1px solid var(--line);padding:12px 0;font-size:14px} .item:last-child{border-bottom:none;padding-bottom:0}
   .sub{font-size:13px;color:var(--muted)}
   .total{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px}
   .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink)}
   .b-paid{background:#d6f3e6;color:#0b6b49}.b-wait{background:#fdeccc;color:#8a5300}.b-due{background:var(--accent-soft);color:var(--ink)}.b-late{background:#fbdcd8;color:#9c2a20}
   .bank{background:var(--accent-soft);border-radius:10px;padding:12px;font-size:14px;margin-bottom:14px}
-  #slipPreview,img.slip{max-width:100%;max-height:300px;border-radius:10px;margin:6px 0 12px;display:block}
-  #slipPreview{display:none}
+  #slipPreview{max-width:100%;max-height:300px;border-radius:10px;margin:6px 0 12px;display:none}
   .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
-  .nav-btn{flex:1;width:auto;background:none;color:var(--muted);border-radius:0;min-height:60px;padding:8px 4px;font-size:12px;white-space:nowrap}
+  .nav-btn{flex:1;background:none;color:var(--muted);border-radius:0;min-height:60px;padding:8px 4px;font-size:12px}
   .nav-btn.active{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
   .hidden{display:none!important}
   .toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:14px;z-index:999;display:none;max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-  @media (prefers-reduced-motion:reduce){button{transition:none}}
   </style>
 </head>
 <body>
   <div id="toast" class="toast"></div>
   <div class="header">
     <h1 id="dormName">ระบบผู้เช่าหอพัก</h1>
-    <p id="subtitle">กำลังเริ่มต้น...</p>
+    <p id="subtitle"></p>
+    <select id="langSel" aria-label="Language" onchange="setLang(this.value)">
+      <option value="th">ไทย</option>
+      <option value="en">English</option>
+      <option value="my">မြန်မာ</option>
+    </select>
   </div>
 
-<!-- ลงทะเบียนครั้งแรก -->
   <div id="secRegister" class="container hidden">
     <div class="card">
-      <h3>ลงทะเบียนผู้เช่า</h3>
-      <p class="sub">เลือกห้องพักและกรอกข้อมูล ทำเพียงครั้งเดียว</p>
-      <label>เลือกห้อง</label>
-      <select id="regRoom">
-        <option value="101">ห้อง 101</option>
-      </select>
-      <label>ชื่อ-นามสกุล</label><input id="regName" type="text" />
-      <label>เบอร์โทร</label><input id="regPhone" type="tel" />
-      <button onclick="register(this)">ลงทะเบียน</button>
+      <h3 data-i18n="regTitle"></h3>
+      <p class="sub" data-i18n="regHint"></p>
+      <label data-i18n="selRoom"></label>
+      <select id="regRoom"></select>
+      <label data-i18n="fullName"></label><input id="regName" type="text" autocomplete="name" />
+      <label data-i18n="phone"></label><input id="regPhone" type="tel" autocomplete="tel" />
+      <button onclick="register(this)" data-i18n="regBtn"></button>
     </div>
   </div>
 
   <div id="secMain" class="container hidden">
-    <!-- บิล / ส่งสลิป -->
     <div id="tabBills">
       <div class="card" id="currentBillCard"></div>
       <div class="card" id="payCard">
-        <h3>ส่งสลิปโอนเงิน</h3>
+        <h3 data-i18n="payTitle"></h3>
         <div class="bank" id="bankInfo"></div>
-        <label>บิลที่ชำระ</label><select id="payBill" onchange="fillAmount()"></select>
-        <label>ยอดที่โอน (บาท)</label><input id="payAmount" type="number" step="0.01" />
-        <label>รูปสลิป</label><input id="payFile" type="file" accept="image/*" onchange="previewSlip()" />
-        <img id="slipPreview" alt="ตัวอย่างสลิป" />
-        <button onclick="submitSlip(this)">ส่งสลิป</button>
+        <label data-i18n="billToPay"></label><select id="payBill" onchange="fillAmount()"></select>
+        <label data-i18n="amount"></label><input id="payAmount" type="number" step="0.01" inputmode="decimal" />
+        <label data-i18n="slipImg"></label><input id="payFile" type="file" accept="image/*" onchange="previewSlip()" />
+        <img id="slipPreview" alt="" />
+        <button id="slipBtn" onclick="submitSlip(this)" data-i18n="sendSlip"></button>
       </div>
-      <div class="card"><h3>ประวัติบิลและการชำระ</h3><div id="billHistory"></div></div>
+      <div class="card"><h3 data-i18n="history"></h3><div id="billHistory"></div></div>
     </div>
 
-    <!-- แจ้งซ่อม -->
     <div id="tabRepair" class="hidden">
       <div class="card">
-        <h3>🛠️<br>แจ้งซ่อม</h3>
-        <label>เรื่อง</label>
+        <h3>🛠️ <span data-i18n="repairTitle"></span></h3>
+        <label data-i18n="subject"></label>
         <select id="repTitle">
-          <option>น้ำรั่ว / ท่อตัน</option><option>ไฟฟ้า / หลอดไฟ</option><option>แอร์</option>
-          <option>ประตู / หน้าต่าง / กุญแจ</option><option>อินเทอร์เน็ต</option><option>อื่นๆ</option>
+          <option value="น้ำรั่ว / ท่อตัน" data-i18n="r1"></option>
+          <option value="ไฟฟ้า / หลอดไฟ" data-i18n="r2"></option>
+          <option value="แอร์" data-i18n="r3"></option>
+          <option value="ประตู / หน้าต่าง / กุญแจ" data-i18n="r4"></option>
+          <option value="อินเทอร์เน็ต" data-i18n="r5"></option>
+          <option value="อื่นๆ" data-i18n="r6"></option>
         </select>
-        <label>รายละเอียด</label><textarea id="repDetail" placeholder="อธิบายปัญหา และช่วงเวลาที่สะดวกให้ช่างเข้า"></textarea>
-        <button onclick="createRepair(this)">ส่งเรื่องแจ้งซ่อม</button>
+        <label data-i18n="detail"></label><textarea id="repDetail" data-i18n-ph="detailPh"></textarea>
+        <button onclick="createRepair(this)" data-i18n="sendRepair"></button>
       </div>
-      <div class="card"><h3>รายการแจ้งซ่อมของห้อง</h3><div id="repairList"></div></div>
+      <div class="card"><h3 data-i18n="repairList"></h3><div id="repairList"></div></div>
     </div>
   </div>
 
   <div id="nav" class="bottom-nav hidden">
-    <button class="nav-btn active" onclick="switchTab('bills', this)">🧾<br>บิล / ส่งสลิป</button>
-    <button class="nav-btn" onclick="switchTab('repair', this)">แจ้งซ่อม</button>
+    <button class="nav-btn active" onclick="switchTab('bills', this)">🧾<br><span data-i18n="tabBills"></span></button>
+    <button class="nav-btn" onclick="switchTab('repair', this)">🛠️<br><span data-i18n="tabRepair"></span></button>
   </div>
 
   <script>
-    // ===== ตั้งค่า (แก้ข้อมูลบัญชีให้เป็นของหอคุณ) =====
+    // ===== ตั้งค่า =====
     const LIFF_ID = '2013112695-57gYEqQb';
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxJUFsBQNQHCpuiRVnNkXUx-eJ04fjVgxE8sdOAgEryt47FQaEJWHDdToDoCdF07kPi/exec';
     const BANK_INFO = {
@@ -112,16 +113,87 @@
       accountNo: '235-8-36445-7',
     };
 
-    let idToken = '';
-    let home = null;
+    // ===== ภาษา / Language / ဘာသာစကား =====
+    const I18N = {
+      th: {
+        title:'ระบบผู้เช่าหอพัก', starting:'กำลังเริ่มต้น...', loadingData:'กำลังโหลดข้อมูล...', notReg:'ยังไม่ได้ลงทะเบียน', roomLine:'ห้อง {room} | {name}',
+        regTitle:'ลงทะเบียนผู้เช่า', regHint:'เลือกห้องพักและกรอกข้อมูล ทำเพียงครั้งเดียว', selRoom:'เลือกห้อง', room:'ห้อง', noRooms:'ไม่มีห้องให้เลือก',
+        fullName:'ชื่อ-นามสกุล', phone:'เบอร์โทร', regBtn:'ลงทะเบียน', tabBills:'บิล / ส่งสลิป', tabRepair:'แจ้งซ่อม',
+        noBill:'ยังไม่มีบิล', noBillHint:'เมื่อหอออกบิล จะแจ้งเตือนทาง LINE', billFor:'บิลงวด {m}', baht:'บาท', rent:'ค่าห้อง', water:'ค่าน้ำเหมาจ่าย', elec:'ไฟ', units:'หน่วย', due:'ครบกำหนด', billNo:'เลขที่บิล',
+        payTitle:'ส่งสลิปโอนเงิน', bank:'ธนาคาร', accName:'ชื่อบัญชี', accNo:'เลขที่บัญชี', billToPay:'บิลที่ชำระ', period:'งวด', amount:'ยอดที่โอน (บาท)', slipImg:'รูปสลิป',
+        sendSlip:'ส่งสลิป', sending:'กำลังส่ง...', history:'ประวัติบิลและการชำระ', noHistory:'ยังไม่มีประวัติ', slipSent:'ส่งสลิป',
+        repairTitle:'แจ้งซ่อม', subject:'เรื่อง', detail:'รายละเอียด', detailPh:'อธิบายปัญหา และช่วงเวลาที่สะดวกให้ช่างเข้า', sendRepair:'ส่งเรื่องแจ้งซ่อม', repairList:'รายการแจ้งซ่อมของห้อง', noRepair:'ยังไม่มีรายการแจ้งซ่อม',
+        r1:'น้ำรั่ว / ท่อตัน', r2:'ไฟฟ้า / หลอดไฟ', r3:'แอร์', r4:'ประตู / หน้าต่าง / กุญแจ', r5:'อินเทอร์เน็ต', r6:'อื่นๆ',
+        sPaid:'ชำระแล้ว', sUnpaid:'รอชำระ', sReview:'รอตรวจสอบ', sLate:'เกินกำหนด', sOk:'ยืนยันแล้ว', sBad:'สลิปไม่ถูกต้อง', sWait:'รอดำเนินการ', sProg:'กำลังดำเนินการ', sDone:'เสร็จสิ้น',
+        needRoomName:'กรุณาเลือกห้องและกรอกชื่อ', noBillToPay:'ไม่มีบิลที่ต้องชำระ', needAmount:'กรุณากรอกยอดที่โอน', needSlip:'กรุณาแนบรูปสลิป', expired:'เซสชันหมดอายุ กำลังเข้าสู่ระบบใหม่...', netErr:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'
+      },
+      en: {
+        title:'Tenant Portal', starting:'Starting...', loadingData:'Loading data...', notReg:'Not registered yet', roomLine:'Room {room} | {name}',
+        regTitle:'Tenant registration', regHint:'Choose your room and fill in your details. You only do this once.', selRoom:'Select room', room:'Room', noRooms:'No rooms available',
+        fullName:'Full name', phone:'Phone number', regBtn:'Register', tabBills:'Bills / Slip', tabRepair:'Repairs',
+        noBill:'No bills yet', noBillHint:'You will be notified on LINE when a bill is issued.', billFor:'Bill for {m}', baht:'baht', rent:'Rent', water:'Water (flat rate)', elec:'Electricity', units:'units', due:'Due', billNo:'Bill no.',
+        payTitle:'Send transfer slip', bank:'Bank', accName:'Account name', accNo:'Account no.', billToPay:'Bill to pay', period:'Period', amount:'Amount transferred (baht)', slipImg:'Slip image',
+        sendSlip:'Send slip', sending:'Sending...', history:'Bill & payment history', noHistory:'No history yet', slipSent:'Slip sent',
+        repairTitle:'Report a problem', subject:'Subject', detail:'Details', detailPh:'Describe the problem and a good time for the technician to visit', sendRepair:'Submit request', repairList:'Repair requests for your room', noRepair:'No repair requests yet',
+        r1:'Leak / blocked drain', r2:'Electrical / light bulb', r3:'Air conditioner', r4:'Door / window / lock', r5:'Internet', r6:'Other',
+        sPaid:'Paid', sUnpaid:'Unpaid', sReview:'Pending review', sLate:'Overdue', sOk:'Confirmed', sBad:'Slip rejected', sWait:'Waiting', sProg:'In progress', sDone:'Done',
+        needRoomName:'Please choose a room and enter your name', noBillToPay:'No bill to pay', needAmount:'Please enter the amount transferred', needSlip:'Please attach the slip image', expired:'Session expired. Signing in again...', netErr:'Cannot connect to server'
+      },
+      my: {
+        title:'အငှားနေထိုင်သူ စနစ်', starting:'စတင်နေသည်...', loadingData:'ဒေတာ ရယူနေသည်...', notReg:'မှတ်ပုံတင်ရန် ကျန်ပါသေးသည်', roomLine:'အခန်း {room} | {name}',
+        regTitle:'အငှားနေထိုင်သူ မှတ်ပုံတင်ခြင်း', regHint:'အခန်းကို ရွေးပြီး အချက်အလက်များ ဖြည့်ပါ။ တစ်ကြိမ်သာ လုပ်ရပါမည်။', selRoom:'အခန်း ရွေးပါ', room:'အခန်း', noRooms:'ရွေးရန် အခန်း မရှိပါ',
+        fullName:'အမည်အပြည့်အစုံ', phone:'ဖုန်းနံပါတ်', regBtn:'မှတ်ပုံတင်မည်', tabBills:'ငွေတောင်းခံလွှာ / ပြေစာ', tabRepair:'ပြုပြင်ရန်',
+        noBill:'ငွေတောင်းခံလွှာ မရှိသေးပါ', noBillHint:'ငွေတောင်းခံလွှာ ထုတ်လျှင် LINE မှ အကြောင်းကြားပါမည်။', billFor:'{m} လအတွက် ငွေတောင်းခံလွှာ', baht:'ဘတ်', rent:'အခန်းခ', water:'ရေခ (တစ်နှုန်းတည်း)', elec:'လျှပ်စစ်', units:'ယူနစ်', due:'သတ်မှတ်ရက်', billNo:'ငွေတောင်းခံလွှာ အမှတ်',
+        payTitle:'ငွေလွှဲပြေစာ ပို့ရန်', bank:'ဘဏ်', accName:'အကောင့်အမည်', accNo:'အကောင့်နံပါတ်', billToPay:'ပေးချေမည့် ငွေတောင်းခံလွှာ', period:'လ', amount:'လွှဲငွေ ပမာဏ (ဘတ်)', slipImg:'ပြေစာ ဓာတ်ပုံ',
+        sendSlip:'ပြေစာ ပို့မည်', sending:'ပို့နေသည်...', history:'ငွေတောင်းခံလွှာနှင့် ငွေပေးချေမှု မှတ်တမ်း', noHistory:'မှတ်တမ်း မရှိသေးပါ', slipSent:'ပြေစာ ပို့ထားသည်',
+        repairTitle:'ပြုပြင်ရန် တောင်းဆိုခြင်း', subject:'ခေါင်းစဉ်', detail:'အသေးစိတ်', detailPh:'ပြဿနာကို ဖော်ပြပြီး ပြင်ဆင်သူ လာရောက်ရန် အဆင်ပြေသော အချိန်ကို ရေးပါ', sendRepair:'တောင်းဆိုမှု ပို့မည်', repairList:'သင့်အခန်း၏ ပြုပြင်ရန် တောင်းဆိုမှုများ', noRepair:'တောင်းဆိုမှု မရှိသေးပါ',
+        r1:'ရေယို / ရေပိုက်ပိတ်', r2:'လျှပ်စစ် / မီးလုံး', r3:'လေအေးပေးစက်', r4:'တံခါး / ပြတင်းပေါက် / သော့', r5:'အင်တာနက်', r6:'အခြား',
+        sPaid:'ပေးချေပြီး', sUnpaid:'ပေးချေရန် ကျန်', sReview:'စစ်ဆေးရန် စောင့်ဆိုင်း', sLate:'သတ်မှတ်ရက် ကျော်', sOk:'အတည်ပြုပြီး', sBad:'ပြေစာ မမှန်ကန်', sWait:'စောင့်ဆိုင်းဆဲ', sProg:'ဆောင်ရွက်နေဆဲ', sDone:'ပြီးစီး',
+        needRoomName:'အခန်းရွေးပြီး အမည်ဖြည့်ပါ', noBillToPay:'ပေးချေရန် ငွေတောင်းခံလွှာ မရှိပါ', needAmount:'လွှဲငွေ ပမာဏ ဖြည့်ပါ', needSlip:'ပြေစာ ဓာတ်ပုံ ပူးတွဲပါ', expired:'အချိန်ကုန်သွားပါပြီ။ ပြန်လည် ဝင်ရောက်နေသည်...', netErr:'ဆာဗာနှင့် ချိတ်ဆက်၍ မရပါ'
+      }
+    };
+    // สถานะในชีตเป็นภาษาไทยเสมอ แล้วแปลตอนแสดงผล
+    const STATUS = { 'ชำระแล้ว':'sPaid','รอชำระ':'sUnpaid','รอตรวจสอบ':'sReview','เกินกำหนด':'sLate','ยืนยันแล้ว':'sOk','สลิปไม่ถูกต้อง':'sBad','รอดำเนินการ':'sWait','กำลังดำเนินการ':'sProg','เสร็จสิ้น':'sDone' };
 
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    let lang = '';
+    try { lang = localStorage.getItem('lang') || ''; } catch (e) {}
+    if (!I18N[lang]) {
+      const n = (navigator.language || '').toLowerCase();
+      lang = n.startsWith('my') ? 'my' : n.startsWith('en') ? 'en' : 'th';
     }
+    function t(k, v) {
+      let s = (I18N[lang] && I18N[lang][k]) || I18N.th[k] || k;
+      if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]);
+      return s;
+    }
+    function st(s) { const k = STATUS[String(s || '').trim()]; return k ? t(k) : esc(s); }
+
+    let idToken = '', home = null, subMsg = { k: 'starting' };
+
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
     function money(n) { return Number(n || 0).toLocaleString(); }
     function fmtDate(v) { return v ? esc(String(v).slice(0, 10)) : '-'; }
     function fmtMonth(v) { return esc(String(v || '').slice(0, 7)); }
     const val = id => document.getElementById(id).value.trim();
+
+    function setSub(k, v, raw) { subMsg = { k, v, raw }; renderSub(); }
+    function renderSub() { document.getElementById('subtitle').textContent = subMsg.raw || t(subMsg.k, subMsg.v); }
+
+    function setLang(l) {
+      lang = l;
+      try { localStorage.setItem('lang', l); } catch (e) {}
+      applyLang();
+    }
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.title = t('title');
+      document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
+      document.getElementById('langSel').value = lang;
+      document.getElementById('dormName').textContent = (home && home.settings && home.settings.dorm_name) || t('title');
+      renderSub();
+      if (home) render(home);
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -132,7 +204,7 @@
     function badge(status) {
       const s = String(status || '').trim();
       const cls = s === 'ชำระแล้ว' ? 'b-paid' : s === 'รอตรวจสอบ' ? 'b-wait' : s === 'เกินกำหนด' ? 'b-late' : 'b-due';
-      return `<span class="badge ${cls}">${esc(s)}</span>`;
+      return `<span class="badge ${cls}">${st(s)}</span>`;
     }
 
     async function callApi(action, extra = {}) {
@@ -145,12 +217,12 @@
         });
         const data = await r.json();
         if (!data.ok && /ID Token|IdToken|expired/i.test(data.error || '')) {
-          showToast('เซสชันหมดอายุ กำลังเข้าสู่ระบบใหม่...');
+          showToast(t('expired'));
           setTimeout(() => liff.login({ redirectUri: location.href }), 1200);
         }
         return data;
       } catch (e) {
-        return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message };
+        return { ok: false, error: t('netErr') + ': ' + e.message };
       }
     }
 
@@ -162,105 +234,90 @@
     }
 
     async function init() {
-      const sub = document.getElementById('subtitle');
+      applyLang();
+      setSub('starting');
       try {
-        sub.textContent = '1/3 กำลังเริ่มต้น LIFF...';
         await Promise.race([
           liff.init({ liffId: LIFF_ID }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('LIFF init ค้าง | หน้านี้อยู่ที่: ' + location.href)), 10000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('LIFF init timeout | ' + location.href)), 10000))
         ]);
         if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
         idToken = liff.getIDToken();
-        if (!idToken) { sub.textContent = 'Error: ไม่พบ ID Token (เปิด Scope openid ใน LINE Developers)'; return; }
-
-        sub.textContent = '2/3 กำลังโหลดข้อมูล...';
+        if (!idToken) { setSub('', null, 'Error: no ID Token (enable openid scope in LINE Developers)'); return; }
+        setSub('loadingData');
         await loadHome();
       } catch (err) {
-        sub.textContent = 'Error: ' + ((err && err.message) || err);
-      }
-    }
-    async function loadRegistrationRooms() {
-      const sel = document.getElementById('regRoom');
-      const res = home && home.rooms ? { ok: true, rooms: home.rooms } : await callApi('get_registration_rooms');
-      const available = (res && res.ok && Array.isArray(res.rooms))
-        ? res.rooms.filter(r => r.status !== 'ปิดปรับปรุง' && r.status !== 'มีผู้เช่า')
-        : [];
-    
-      if (available.length > 0) {
-        sel.innerHTML = available.map(r =>
-          `<option value="${esc(r.room)}">ห้อง ${esc(r.room)}</option>`
-        ).join('');
-      } else if (!sel.options.length) {
-        sel.innerHTML = '<option value="101">ห้อง 101</option>';
+        setSub('', null, 'Error: ' + ((err && err.message) || err));
       }
     }
 
-    async function register(btn) {
-      if (!val('regRoom') || !val('regName')) return showToast('กรุณาเลือกห้องและกรอกชื่อ');
-      btn.disabled = true;
-      const res = await callApi('tenant_register', {
-        room: val('regRoom'),
-        name: val('regName'),
-        phone: val('regPhone')
-      });
-      btn.disabled = false;
-      showToast(res.message || res.error);
-      if (res.ok) loadHome();
-    }
     async function loadHome() {
-      const sub = document.getElementById('subtitle');
       const res = await callApi('tenant_init');
-      if (!res.ok) { sub.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + res.error; return; }
+      if (!res.ok) { setSub('', null, res.error); return; }
+      if (!res.registered && !res.rooms) {
+        const r2 = await callApi('get_registration_rooms');
+        res.rooms = (r2 && r2.rooms) || [];
+      }
       home = res;
-      if (res.settings && res.settings.dorm_name) document.getElementById('dormName').textContent = res.settings.dorm_name;
+      document.getElementById('dormName').textContent = (res.settings && res.settings.dorm_name) || t('title');
+      render(res);
+    }
+
+    function render(res) {
       if (!res.registered) {
-        sub.textContent = 'ยังไม่ได้ลงทะเบียน';
-        await loadRegistrationRooms();
+        setSub('notReg');
+        const sel = document.getElementById('regRoom');
+        const keep = sel.value;
+        const free = (res.rooms || []).filter(r => r.status !== 'ปิดปรับปรุง' && r.status !== 'มีผู้เช่า');
+        sel.innerHTML = free.length
+          ? free.map(r => `<option value="${esc(r.room)}">${t('room')} ${esc(r.room)}</option>`).join('')
+          : `<option value="">${t('noRooms')}</option>`;
+        if (keep) sel.value = keep;
         document.getElementById('secRegister').classList.remove('hidden');
         document.getElementById('secMain').classList.add('hidden');
         document.getElementById('nav').classList.add('hidden');
         return;
       }
 
-      sub.textContent = `ห้อง ${res.tenant.room} | ${res.tenant.name}`;
+      setSub('roomLine', { room: res.tenant.room, name: res.tenant.name });
       document.getElementById('secRegister').classList.add('hidden');
       document.getElementById('secMain').classList.remove('hidden');
       document.getElementById('nav').classList.remove('hidden');
 
       document.getElementById('bankInfo').innerHTML = `
-        <div>ธนาคาร: <strong>${esc(BANK_INFO.bank)}</strong></div>
-        <div>ชื่อบัญชี: <strong>${esc(BANK_INFO.accountName)}</strong></div>
-        <div>เลขที่บัญชี: <strong>${esc(BANK_INFO.accountNo)}</strong></div>`;
+        <div>${t('bank')}: <strong>${esc(BANK_INFO.bank)}</strong></div>
+        <div>${t('accName')}: <strong>${esc(BANK_INFO.accountName)}</strong></div>
+        <div>${t('accNo')}: <strong>${esc(BANK_INFO.accountNo)}</strong></div>`;
 
       const bills = res.bills || [];
-      const unpaid = bills.filter(b => String(b.status).trim() !== 'ชำระแล้ว');
-      const current = unpaid[0] || bills[0];
+      const current = bills.filter(b => String(b.status).trim() !== 'ชำระแล้ว')[0] || bills[0];
 
       document.getElementById('currentBillCard').innerHTML = current ? `
-        <h3>บิลงวด ${fmtMonth(current.month)} ${badge(current.status)}</h3>
-        <div class="total">${money(current.total)} บาท</div>
-        <div class="sub">ค่าห้อง ${money(current.rent)} บ. | ค่าน้ำเหมาจ่าย ${money(current.water_unit)} บ. | ไฟ ${esc(current.elec_unit)} หน่วย</div>
-        <div class="sub">ครบกำหนด: ${fmtDate(current.due_date)} | เลขที่บิล: ${esc(current.bill_id)}</div>
-      ` : '<h3>ยังไม่มีบิล</h3><div class="sub">เมื่อหอออกบิล จะแจ้งเตือนทาง LINE</div>';
+        <h3>${t('billFor', { m: fmtMonth(current.month) })} ${badge(current.status)}</h3>
+        <div class="total">${money(current.total)} ${t('baht')}</div>
+        <div class="sub">${t('rent')} ${money(current.rent)} | ${t('water')} ${money(current.water_unit)} ${t('baht')} | ${t('elec')} ${esc(current.elec_unit)} ${t('units')}</div>
+        <div class="sub">${t('due')}: ${fmtDate(current.due_date)} | ${t('billNo')}: ${esc(current.bill_id)}</div>
+      ` : `<h3>${t('noBill')}</h3><div class="sub">${t('noBillHint')}</div>`;
 
-      // ส่งสลิปได้เฉพาะบิลที่ยังไม่ชำระและไม่ได้รอตรวจสอบ
       const payable = bills.filter(b => ['รอชำระ', 'เกินกำหนด'].includes(String(b.status).trim()));
       document.getElementById('payCard').classList.toggle('hidden', payable.length === 0);
-      document.getElementById('payBill').innerHTML = payable.map(b =>
-        `<option value="${esc(b.bill_id)}">งวด ${fmtMonth(b.month)} — ${money(b.total)} บาท</option>`).join('');
-      fillAmount();
+      const sel = document.getElementById('payBill'), keepBill = sel.value;
+      sel.innerHTML = payable.map(b =>
+        `<option value="${esc(b.bill_id)}">${t('period')} ${fmtMonth(b.month)} — ${money(b.total)} ${t('baht')}</option>`).join('');
+      if (keepBill) sel.value = keepBill;
+      if (!document.getElementById('payAmount').value) fillAmount();
 
       const payments = res.payments || [];
       document.getElementById('billHistory').innerHTML = bills.map(b => {
         const pays = payments.filter(p => String(p.bill_id) === String(b.bill_id))
-          .map(p => `<div class="sub">ส่งสลิป ${esc(p.sent_at)} — ${money(p.amount)} บ. (${esc(p.verified)})</div>`).join('');
-        return `<div class="item"><strong>งวด ${fmtMonth(b.month)}</strong> — ${money(b.total)} บาท ${badge(b.status)}${pays}</div>`;
-      }).join('') || '<div class="item">ยังไม่มีประวัติ</div>';
+          .map(p => `<div class="sub">${t('slipSent')} ${esc(p.sent_at)} — ${money(p.amount)} ${t('baht')} (${st(p.verified)})</div>`).join('');
+        return `<div class="item"><strong>${t('period')} ${fmtMonth(b.month)}</strong> — ${money(b.total)} ${t('baht')} ${badge(b.status)}${pays}</div>`;
+      }).join('') || `<div class="item">${t('noHistory')}</div>`;
 
       document.getElementById('repairList').innerHTML = (res.repairs || []).slice().reverse().map(r => `
-        <div class="item"><strong>${esc(r.title)}</strong> — ${esc(r.status)}
+        <div class="item"><strong>${esc(r.title)}</strong> — ${st(r.status)}
         <div class="sub">${esc(r.detail) || '-'}</div><div class="sub">${esc(r.repair_id)}</div></div>
-      `).join('') || '<div class="item">ยังไม่มีรายการแจ้งซ่อม</div>';
+      `).join('') || `<div class="item">${t('noRepair')}</div>`;
     }
 
     function fillAmount() {
@@ -276,7 +333,6 @@
       img.style.display = 'block';
     }
 
-    // ย่อรูปให้เล็กลงก่อนส่ง (ยังอ่าน QR บนสลิปได้)
     function compressImage(file, maxSide = 1200, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -288,30 +344,38 @@
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           resolve(c.toDataURL('image/jpeg', quality));
         };
-        img.onerror = () => reject(new Error('อ่านไฟล์รูปไม่ได้'));
+        img.onerror = () => reject(new Error('Cannot read image'));
         img.src = URL.createObjectURL(file);
       });
     }
 
+    async function register(btn) {
+      if (!val('regRoom') || !val('regName')) return showToast(t('needRoomName'));
+      btn.disabled = true;
+      const res = await callApi('tenant_register', { room: val('regRoom'), name: val('regName'), phone: val('regPhone') });
+      btn.disabled = false;
+      showToast(res.message || res.error);
+      if (res.ok) loadHome();
+    }
+
     async function submitSlip(btn) {
       const file = document.getElementById('payFile').files[0];
-      if (!val('payBill')) return showToast('ไม่มีบิลที่ต้องชำระ');
-      if (!val('payAmount')) return showToast('กรุณากรอกยอดที่โอน');
-      if (!file) return showToast('กรุณาแนบรูปสลิป');
-      btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+      if (!val('payBill')) return showToast(t('noBillToPay'));
+      if (!val('payAmount')) return showToast(t('needAmount'));
+      if (!file) return showToast(t('needSlip'));
+      btn.disabled = true; btn.textContent = t('sending');
       try {
         const dataUrl = await compressImage(file);
         const res = await callApi('tenant_submit_slip', { bill_id: val('payBill'), amount: val('payAmount'), slip_url: dataUrl });
         showToast(res.message || res.error);
         if (res.ok) {
           document.getElementById('payFile').value = '';
+          document.getElementById('payAmount').value = '';
           document.getElementById('slipPreview').style.display = 'none';
           loadHome();
         }
-      } catch (e) {
-        showToast(e.message);
-      }
-      btn.disabled = false; btn.textContent = 'ส่งสลิป';
+      } catch (e) { showToast(e.message); }
+      btn.disabled = false; btn.textContent = t('sendSlip');
     }
 
     async function createRepair(btn) {
