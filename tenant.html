@@ -105,13 +105,20 @@
 
   <script>
     // ===== ตั้งค่า =====
-    const LIFF_ID = '2013112695-57gYEqQb';
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxJUFsBQNQHCpuiRVnNkXUx-eJ04fjVgxE8sdOAgEryt47FQaEJWHDdToDoCdF07kPi/exec';
-    const BANK_INFO = {
-      bank: '[K- Bank]',
-      accountName: '[สุรนาท ส่องแสง  / Suranart Songsang]',
-      accountNo: '235-8-36445-7',
+    // เพิ่มหอใหม่: คัดลอกบล็อก b แล้วใส่ LIFF ID กับ URL ของหอนั้น (ใช้ได้เฉพาะรายการที่ลงไว้ที่นี่เท่านั้น)
+    // เปิดหน้าด้วย ?dorm=a หรือ ?dorm=b  (ไม่ใส่ = หอ a)
+    const DORMS = {
+      a: {
+        liffId: '2013112695-57gYEqQb',
+        api: 'https://script.google.com/macros/s/AKfycbxJUFsBQNQHCpuiRVnNkXUx-eJ04fjVgxE8sdOAgEryt47FQaEJWHDdToDoCdF07kPi/exec',
+        bank: { bank: '[K- Bank]', accountName: '[สุรนาท ส่องแสง  / Suranart Songsang]', accountNo: '235-8-36445-7' }
+      }
+      b: { liffId: '2013301091-6ZObZyo0', api: 'https://script.google.com/macros/s/AKfycbxJmHPa1h8OfR_Immo-p9inCX_WMkDa3YqD4T0D3e0ZBYVIgnJIOLhfENmZ_XzfLUL4gg/exec', bank: { bank: '[K- Bank]', accountName: '[สุรนาท ส่องแสง  / Suranart Songsang]', accountNo: '235-8-36445-7' } }
     };
+    const DORM = DORMS[new URLSearchParams(location.search).get('dorm')] || DORMS.a;
+    const LIFF_ID = DORM.liffId;
+    const GAS_WEBAPP_URL = DORM.api;
+    const BANK_INFO = DORM.bank;
 
     // ===== ภาษา / Language / ဘာသာစကား =====
     const I18N = {
@@ -174,7 +181,7 @@
     function money(n) { return Number(n || 0).toLocaleString(); }
     function fmtDate(v) { return v ? esc(String(v).slice(0, 10)) : '-'; }
     function fmtMonth(v) { return esc(String(v || '').slice(0, 7)); }
-    const val = id => document.getElementById(id).value.trim();
+    const val = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
 
     function setSub(k, v, raw) { subMsg = { k, v, raw }; renderSub(); }
     function renderSub() { document.getElementById('subtitle').textContent = subMsg.raw || t(subMsg.k, subMsg.v); }
@@ -208,12 +215,15 @@
     }
 
     async function callApi(action, extra = {}) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = setTimeout(() => { if (controller) controller.abort(); }, 25000);
       try {
         idToken = liff.getIDToken() || idToken;
         const r = await fetch(GAS_WEBAPP_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, idToken, ...extra })
+          body: JSON.stringify({ action, idToken, ...extra }),
+          signal: controller ? controller.signal : undefined
         });
         const data = await r.json();
         if (!data.ok && /ID Token|IdToken|expired/i.test(data.error || '')) {
@@ -222,7 +232,10 @@
         }
         return data;
       } catch (e) {
-        return { ok: false, error: t('netErr') + ': ' + e.message };
+        const msg = (e && e.name === 'AbortError') ? 'timeout' : (e && e.message) || e;
+        return { ok: false, error: t('netErr') + ': ' + msg };
+      } finally {
+        clearTimeout(timer);
       }
     }
 
@@ -284,10 +297,12 @@
       document.getElementById('secMain').classList.remove('hidden');
       document.getElementById('nav').classList.remove('hidden');
 
+      const S = res.settings || {};
+      const bk = { bank: S.bank_name || BANK_INFO.bank, accountName: S.bank_account_name || BANK_INFO.accountName, accountNo: S.bank_account_no || BANK_INFO.accountNo };
       document.getElementById('bankInfo').innerHTML = `
-        <div>${t('bank')}: <strong>${esc(BANK_INFO.bank)}</strong></div>
-        <div>${t('accName')}: <strong>${esc(BANK_INFO.accountName)}</strong></div>
-        <div>${t('accNo')}: <strong>${esc(BANK_INFO.accountNo)}</strong></div>`;
+        <div>${t('bank')}: <strong>${esc(bk.bank)}</strong></div>
+        <div>${t('accName')}: <strong>${esc(bk.accountName)}</strong></div>
+        <div>${t('accNo')}: <strong>${esc(bk.accountNo)}</strong></div>`;
 
       const bills = res.bills || [];
       const current = bills.filter(b => String(b.status).trim() !== 'ชำระแล้ว')[0] || bills[0];
@@ -304,8 +319,9 @@
       const sel = document.getElementById('payBill'), keepBill = sel.value;
       sel.innerHTML = payable.map(b =>
         `<option value="${esc(b.bill_id)}">${t('period')} ${fmtMonth(b.month)} — ${money(b.total)} ${t('baht')}</option>`).join('');
-      if (keepBill) sel.value = keepBill;
-      if (!document.getElementById('payAmount').value) fillAmount();
+      const stillThere = keepBill && [...sel.options].some(o => o.value === keepBill);
+      if (stillThere) sel.value = keepBill;
+      if (!stillThere || !document.getElementById('payAmount').value) fillAmount();
 
       const payments = res.payments || [];
       document.getElementById('billHistory').innerHTML = bills.map(b => {
@@ -351,11 +367,14 @@
 
     async function register(btn) {
       if (!val('regRoom') || !val('regName')) return showToast(t('needRoomName'));
-      btn.disabled = true;
-      const res = await callApi('tenant_register', { room: val('regRoom'), name: val('regName'), phone: val('regPhone') });
-      btn.disabled = false;
-      showToast(res.message || res.error);
-      if (res.ok) loadHome();
+      btn.disabled = true; btn.textContent = t('sending');
+      try {
+        const res = await callApi('tenant_register', { room: val('regRoom'), name: val('regName'), phone: val('regPhone') });
+        showToast(res.message || res.error || t('netErr'));
+        if (res.ok) await loadHome();
+      } finally {
+        btn.disabled = false; btn.textContent = t('regBtn');
+      }
     }
 
     async function submitSlip(btn) {
@@ -380,10 +399,11 @@
 
     async function createRepair(btn) {
       btn.disabled = true;
-      const res = await callApi('tenant_create_repair', { title: val('repTitle'), detail: val('repDetail') });
-      btn.disabled = false;
-      showToast(res.message || res.error);
-      if (res.ok) { document.getElementById('repDetail').value = ''; loadHome(); }
+      try {
+        const res = await callApi('tenant_create_repair', { title: val('repTitle'), detail: val('repDetail') });
+        showToast(res.message || res.error);
+        if (res.ok) { document.getElementById('repDetail').value = ''; await loadHome(); }
+      } finally { btn.disabled = false; }
     }
 
     init();
